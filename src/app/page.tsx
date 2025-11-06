@@ -103,7 +103,7 @@ export default function DashboardPage() {
     }
   };
 
-  const handleAddAppliance = (appliance: Omit<Device, 'id' | 'status' | 'icon'>, roomId: string) => {
+  const handleAddAppliance = (appliance: Omit<Device, 'id' | 'status' | 'icon'>, roomId: string, iconName: string) => {
     let roomName = '';
     const newRooms = rooms.map(room => {
         if (room.id === roomId) {
@@ -112,7 +112,7 @@ export default function DashboardPage() {
                 ...appliance,
                 id: `${roomId}-${appliance.name.toLowerCase().replace(/\s/g, '-')}-${Math.random().toString(36).substring(2, 7)}`,
                 status: 'Off',
-                icon: availableIcons['Fan']
+                icon: availableIcons[iconName as keyof typeof availableIcons] || availableIcons.Fan
             };
             return {
                 ...room,

@@ -28,21 +28,25 @@ const iconNames = Object.keys(availableIcons) as (keyof typeof availableIcons)[]
 
 export function AddApplianceDialog({ rooms, onAddAppliance, children, open, onOpenChange }: AddApplianceDialogProps) {
   const [roomId, setRoomId] = useState<string>('');
-  const [deviceName, setDeviceName] = useState('Fan');
+  const [deviceName, setDeviceName] = useState('');
   const [energyConsumption, setEnergyConsumption] = useState(0.08);
+  const [iconName, setIconName] = useState<string>('Fan');
 
   const handleSubmit = () => {
-    if (roomId && deviceName && energyConsumption > 0) {
+    if (roomId && deviceName && energyConsumption > 0 && iconName) {
       onAddAppliance(
         {
           name: deviceName,
           energyConsumption,
         },
         roomId,
-        'Fan' // Hardcoded to Fan
+        iconName
       );
       // Reset form
       setRoomId('');
+      setDeviceName('');
+      setEnergyConsumption(0.08);
+      setIconName('Fan');
     }
   };
 
@@ -51,8 +55,8 @@ export function AddApplianceDialog({ rooms, onAddAppliance, children, open, onOp
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Add New Fan</DialogTitle>
-          <DialogDescription>Enter the details for your new fan.</DialogDescription>
+          <DialogTitle>Add New Appliance</DialogTitle>
+          <DialogDescription>Enter the details for your new appliance.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
@@ -81,7 +85,25 @@ export function AddApplianceDialog({ rooms, onAddAppliance, children, open, onOp
               value={deviceName}
               onChange={e => setDeviceName(e.target.value)}
               className="col-span-3"
+              placeholder="e.g. Ceiling Fan"
             />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="icon" className="text-right">
+              Appliance Type
+            </Label>
+            <Select onValueChange={setIconName} value={iconName}>
+              <SelectTrigger className="col-span-3">
+                <SelectValue placeholder="Select a type" />
+              </SelectTrigger>
+              <SelectContent>
+                {iconNames.map(name => (
+                  <SelectItem key={name} value={name}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="consumption" className="text-right">
@@ -98,7 +120,7 @@ export function AddApplianceDialog({ rooms, onAddAppliance, children, open, onOp
         </div>
         <DialogFooter>
           <Button type="submit" onClick={handleSubmit}>
-            Add Fan
+            Add Appliance
           </Button>
         </DialogFooter>
       </DialogContent>
