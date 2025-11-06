@@ -62,19 +62,28 @@ const detectPersonFlow = ai.defineFlow(
   },
   async (input) => {
     try {
+      // Step 1: Detect person, count, and fan status from the image.
       const {output} = await prompt({photoDataUri: input.photoDataUri});
 
-      const shouldTurnOn = false; // Never turn the fan on automatically
-      const shouldTurnOff = !output!.personDetected && output!.fanIsOn;
+      const { personDetected, fanIsOn } = output!;
+
+      // Step 2: Determine if the fan should be turned off.
+      // This happens only if the room is empty AND the fan is currently running.
+      const shouldTurnOff = !personDetected && fanIsOn;
       
+      // The fan should never be turned on automatically.
+      const shouldTurnOn = false;
+
+      // Step 3: If the fan needs to be turned off, send the email notification.
       if (shouldTurnOff) {
         await sendFanOffEmailFlow();
       }
 
+      // Step 4: Return the results to the client.
+      // The client will first use `fanIsOn` to sync the toggle.
+      // Then, it will use `turnFanOff` to update the device state.
       return {
-        personDetected: output!.personDetected,
-        personCount: output!.personCount,
-        fanIsOn: output!.fanIsOn,
+        ...output!,
         turnFanOn: shouldTurnOn,
         turnFanOff: shouldTurnOff,
         error: undefined,
