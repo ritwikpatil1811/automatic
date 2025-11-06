@@ -37,7 +37,13 @@ export async function detectPerson(input: DetectPersonInput): Promise<DetectPers
 
 const prompt = ai.definePrompt({
   name: 'detectPersonPrompt',
-  input: {schema: DetectPersonInputSchema},
+  input: {schema: z.object({
+    photoDataUri: z
+    .string()
+    .describe(
+      "A photo of a room, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
+  })},
   output: {schema: z.object({
     personDetected: z.boolean().describe('Whether or not a person is detected in the image.'),
     personCount: z.number().describe('The number of people detected in the image.'),
@@ -55,7 +61,7 @@ const detectPersonFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      const {output} = await prompt(input);
+      const {output} = await prompt({photoDataUri: input.photoDataUri});
 
       const shouldTurnOn = false; // Never turn the fan on automatically
       const shouldTurnOff = !output!.personDetected && input.fanIsOn;
