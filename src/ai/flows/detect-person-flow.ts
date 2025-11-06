@@ -1,11 +1,11 @@
 'use server';
 
 /**
- * @fileOverview A person detection AI agent.
+ * @fileOverview A person and fan detection AI agent.
  *
- * - detectPerson - A function that handles person detection from an image.
- * - DetectPersonInput - The input type for the detectPerson function.
- * - DetectPersonOutput - The return type for the detectPerson function.
+ * - detectPersonAndFan - A function that handles person and fan detection from an image.
+ * - DetectPersonInput - The input type for the detectPersonAndFan function.
+ * - DetectPersonOutput - The return type for the detectPersonAndFan function.
  */
 
 import {ai} from '@/ai/genkit';
@@ -18,13 +18,13 @@ const DetectPersonInputSchema = z.object({
     .describe(
       "A photo of a room, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
-    fanIsOn: z.boolean().describe("Whether the fan is currently on.")
 });
 export type DetectPersonInput = z.infer<typeof DetectPersonInputSchema>;
 
 const DetectPersonOutputSchema = z.object({
   personDetected: z.boolean().describe('Whether or not a person is detected in the image.'),
   personCount: z.number().describe('The number of people detected in the image.'),
+  fanIsOn: z.boolean().describe('Whether the fan in the image appears to be spinning.'),
   error: z.string().optional().describe('An error message if the detection failed.'),
   turnFanOn: z.boolean().describe('Whether the fan should be turned on.'),
   turnFanOff: z.boolean().describe('Whether the fan should be turned off.'),
@@ -47,8 +47,9 @@ const prompt = ai.definePrompt({
   output: {schema: z.object({
     personDetected: z.boolean().describe('Whether or not a person is detected in the image.'),
     personCount: z.number().describe('The number of people detected in the image.'),
+    fanIsOn: z.boolean().describe('Whether a fan is visibly spinning in the image.'),
   })},
-  prompt: `You are an AI assistant that detects if a person is present in an image and counts them. Analyze the provided image and determine if there is a person in it, and if so, how many.
+  prompt: `You are an AI assistant that detects if a person is present in an image, counts them, and determines if a fan is spinning. Analyze the provided image.
 
 Photo: {{media url=photoDataUri}}`,
 });
@@ -64,7 +65,7 @@ const detectPersonFlow = ai.defineFlow(
       const {output} = await prompt({photoDataUri: input.photoDataUri});
 
       const shouldTurnOn = false; // Never turn the fan on automatically
-      const shouldTurnOff = !output!.personDetected && input.fanIsOn;
+      const shouldTurnOff = !output!.personDetected && output!.fanIsOn;
       
       if (shouldTurnOff) {
         await sendFanOffEmailFlow();
@@ -73,8 +74,10 @@ const detectPersonFlow = ai.defineFlow(
       return {
         personDetected: output!.personDetected,
         personCount: output!.personCount,
+        fanIsOn: output!.fanIsOn,
         turnFanOn: shouldTurnOn,
         turnFanOff: shouldTurnOff,
+        error: undefined,
       };
 
     } catch (e: any) {
@@ -84,6 +87,7 @@ const detectPersonFlow = ai.defineFlow(
         return {
           personDetected: false,
           personCount: 0,
+          fanIsOn: false,
           error: 'Rate limit exceeded. Please wait a moment and try again.',
           turnFanOn: false,
           turnFanOff: false,
@@ -92,6 +96,7 @@ const detectPersonFlow = ai.defineFlow(
       return {
         personDetected: false,
         personCount: 0,
+        fanIsOn: false,
         error: 'An unexpected error occurred during detection.',
         turnFanOn: false,
         turnFanOff: false,

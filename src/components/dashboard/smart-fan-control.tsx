@@ -106,8 +106,7 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
       const photoDataUri = canvas.toDataURL('image/jpeg');
 
       try {
-        const fanIsOn = rooms.some(r => r.id === 'living-room' && r.devices.some(d => d.icon === availableIcons.Fan && d.status === 'On'));
-        const { personDetected, personCount, error, turnFanOn, turnFanOff } = await detectPerson({ photoDataUri, fanIsOn });
+        const { personDetected, personCount, fanIsOn, error, turnFanOn, turnFanOff } = await detectPerson({ photoDataUri });
         
         if (error) {
           toast({
@@ -121,10 +120,11 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
 
         setPersonCount(personCount);
         updateRoomOccupancy(personCount);
+        updateFanStatus(fanIsOn);
 
         toast({
           title: 'Detection Result',
-          description: personDetected ? `Person(s) detected: ${personCount}` : 'No person detected.',
+          description: `Person(s): ${personCount}. Fan is ${fanIsOn ? 'On' : 'Off'}.`,
         });
 
         if (turnFanOn) {
@@ -149,6 +149,25 @@ export function SmartFanControl({ rooms, setRooms }: SmartFanControlProps) {
       prevRooms.map(room => {
         if (room.id === 'living-room') {
           return { ...room, occupants: newOccupancy };
+        }
+        return room;
+      })
+    );
+  };
+
+  const updateFanStatus = (fanIsOn: boolean) => {
+    setRooms(prevRooms =>
+      prevRooms.map(room => {
+        if (room.id === 'living-room') {
+          return { 
+            ...room, 
+            devices: room.devices.map(d => {
+              if (d.icon === availableIcons.Fan) {
+                return { ...d, status: fanIsOn ? 'On' : 'Off' };
+              }
+              return d;
+            })
+          };
         }
         return room;
       })
