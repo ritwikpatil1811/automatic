@@ -1,3 +1,9 @@
+const mailOptions = {
+  from: process.env.EMAIL_USER,
+  to: process.env.EMAIL_USER,
+  subject: 'EcoCaretaker: Fan Automatically Turned Off',
+  text: 'The fan was running while the room was empty, so I turned it off to save energy.',
+};
 'use client';
 
 import { AppSidebar } from '@/components/layout/app-sidebar';
